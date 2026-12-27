@@ -6,7 +6,7 @@ cd "$P" || exit 1
 [ -n "${ANDROID_ENV:-}" ] && source "$ANDROID_ENV"
 OUT_DIR="${OUT_DIR:-$P/dist}"
 PLAY_DIR="${NIMBUS_PLAY_DIR:-$HOME/play}"
-APK="$OUT_DIR/NimbusBrowser-v3.7.6.apk"
+APK="$OUT_DIR/NimbusBrowser-v3.9.1.apk"
 FAIL=0
 say() { printf '%s\n' "$*"; }
 bad() { say "FAIL: $*"; FAIL=1; }
@@ -100,7 +100,7 @@ grep -q "slotLeft" app/src/com/nimbus/browser/MainActivity.java || bad "драг
 grep -q "web.setVisibility(View.VISIBLE)" app/src/com/nimbus/browser/FloatingPlayer.java || bad "floatTab не включает видимость WebView"
 grep -q "visibilityState" app/src/com/nimbus/browser/VideoDetector.java || bad "нет удержания видимости (фон не играет)"
 grep -q "filename=" app/src/com/nimbus/browser/Downloader.java || bad "нет парсинга Content-Disposition"
-grep -q 'setRequestProperty("Cookie"' app/src/com/nimbus/browser/Downloader.java || bad "нет cookie в загрузчике (403)"
+grep -q 'h.put("Cookie", ck)' app/src/com/nimbus/browser/Downloader.java || bad "нет cookie в загрузчике (403)"
 grep -q "SYSTEM_UI_FLAG_FULLSCREEN" app/src/com/nimbus/browser/MainActivity.java || bad "нет fullscreen-гейта для PiP"
 grep -q '"Download/"' app/src/com/nimbus/browser/Downloader.java || bad "сохранение не в Download/ (как Яндекс)"
 grep -q "getErrorStream" app/src/com/nimbus/browser/Downloader.java || bad "нет тела ошибки в причине сбоя"
@@ -235,9 +235,9 @@ grep -q "nimbus-release.keystore" scripts/build.sh || bad "scripts/build.sh: н�
 [ -f "${NIMBUS_KEYSTORE_PROPS:-$HOME/nimbus-release-keystore.txt}" ] || bad "нет файла паролей keystore"
 [ -f "$PLAY_DIR/privacy-policy.html" ] || bad "нет политики конфиденциальности для Play"
 [ -f "$PLAY_DIR/PLAY-CHECKLIST.md" ] || bad "нет чек-листа Play"
-RAPK="$PLAY_DIR/NimbusBrowser-v3.7.6-release.apk"
+RAPK="$PLAY_DIR/NimbusBrowser-v3.9.1-release.apk"
 if [ -f "$RAPK" ]; then apksigner verify "$RAPK" >/dev/null 2>&1 || bad "релизный APK: подпись невалидна"; fi
-AAB="$PLAY_DIR/NimbusBrowser-v3.7.6-release.aab"
+AAB="$PLAY_DIR/NimbusBrowser-v3.9.1-release.aab"
 if [ -f "$AAB" ]; then unzip -l "$AAB" | grep -q "BundleConfig.pb" || bad "AAB: нет BundleConfig.pb"; fi
 
 # 22. понимание сайтов 3.6.3: выбор файлов и разрешения

@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;background:#FFFFFF;color:#111111;font:16px/1.5 -apple-system,Roboto,sans-serif}
+#doc{padding:16px;max-width:820px;margin:0 auto;word-wrap:break-word;overflow-wrap:anywhere}
+img{max-width:100%;height:auto}
+table{border-collapse:collapse;max-width:100%}
+td,th{border:1px solid #BBBBBB;padding:4px 6px;vertical-align:top}
+.note{color:#666666;padding:12px}
+</style>
+</head>
+<body>
+<!-- 3.8.8: страница рисуется сразу, библиотека mammoth грузится потом (внизу, асинхронно).
+     Раньше <script src> стоял в <head> и блокировал разбор: при зависшем запросе экран был пустым. -->
+<div id="doc"><div class="note">Открываю документ…</div></div>
+<script>
+(function () {
+  var LIB_URL = 'https://nimbus-view.local/lib/mammoth.js';
+  var FILE_URL = 'https://nimbus-view.local/file';
+  var WATCHDOG_MS = 20000;
+  var doc = document.getElementById('doc');
+  var done = false;
+
+  function note(t) {
+    doc.innerHTML = '';
+    var d = document.createElement('div');
+    d.className = 'note';
+    d.textContent = t;
+    doc.appendChild(d);
+  }
+  function fail(t) { if (!done) { done = true; note(t); } }
+
+  window.onerror = function (msg) { fail('Ошибка просмотра: ' + msg); };
+
+  var libReady = new Promise(function (resolve, reject) {
+    var s = document.createElement('script');
+    s.src = LIB_URL;
+    s.onload = function () { resolve(); };
+    s.onerror = function () { reject(new Error('не загрузилась библиотека документов')); };
+    document.head.appendChild(s);
+  });
+
+  var fileReady = fetch(FILE_URL).then(function (r) {
+    if (!r.ok) throw new Error('файл недоступен (HTTP ' + r.status + ')');
+    return r.arrayBuffer();
+  });
+
+  var watchdog = setTimeout(function () {
+    fail('Документ не открылся за ' + Math.round(WATCHDOG_MS / 1000) + ' секунд. Нажмите «Другим».');
+  }, WATCHDOG_MS);
+
+  Promise.all([libReady, fileReady]).then(function (v) {
+    clearTimeout(watchdog);
+    return mammoth.convertToHtml({ arrayBuffer: v[1] });
+  }).then(function (res) {
+    if (done) return;
+    if (!res.value) { done = true; note('Документ пустой'); return; }
+    doc.innerHTML = res.value;
+    // ссылки из чужого файла: только http и https, остальное убираем
+    var links = doc.getElementsByTagName('a');
+    for (var i = links.length - 1; i >= 0; i--) {
+      var h = links[i].getAttribute('href') || '';
+      if (!/^https?:/i.test(h)) links[i].removeAttribute('href');
+    }
+    done = true;
+  }).catch(function (e) {
+    clearTimeout(watchdog);
+    fail('Не удалось открыть документ: ' + (e && e.message ? e.message : e));
+  });
+})();
+</script>
+</body>
+</html>

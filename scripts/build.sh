@@ -29,7 +29,7 @@ mkdir -p "$OUT_DIR"
 case "$FLAVOR" in
   personal)
     MAN="$P/app/AndroidManifest-dev.xml"
-    OUT="$OUT_DIR/NimbusBrowser-v3.7.6.apk"
+    OUT="$OUT_DIR/NimbusBrowser-v3.9.1.apk"
     KS="$P/debug.keystore"; KSP=android; KA=androiddebugkey
     if [ ! -f "$KS" ]; then
       echo "== debug keystore не найден, создаю стандартный android debug-ключ =="
@@ -39,7 +39,7 @@ case "$FLAVOR" in
     fi ;;
   release)
     MAN="$P/app/AndroidManifest.xml"
-    OUT="$OUT_DIR/NimbusBrowser-v3.7.6-release.apk"
+    OUT="$OUT_DIR/NimbusBrowser-v3.9.1-release.apk"
     KF="${NIMBUS_KEYSTORE_PROPS:-$HOME/nimbus-release-keystore.txt}"
     KS="${NIMBUS_KEYSTORE:-$HOME/nimbus-release.keystore}"
     [ -f "$KF" ] || { echo "нет файла паролей: $KF"; exit 1; }
@@ -59,7 +59,7 @@ echo "== aapt2 link ($FLAVOR) =="
 "$BT/aapt2" link -o "$B/unsigned.apk" -I "$AJ" \
   --manifest "$MAN" \
   --min-sdk-version 26 --target-sdk-version 36 \
-  --version-code 65 --version-name 3.7.6 \
+  --version-code 75 --version-name 3.9.1 \
   --auto-add-overlay --java "$B/gen" \
   "$B/res.zip"
 

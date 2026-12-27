@@ -412,6 +412,17 @@ public class Downloader {
         it.error = null;
         NimbusApp.add(ctx, "старт: " + it.name);
         notifyChange(it);
+        requestNotifPermission();
+        DownloadService.acquire(ctx);
+        try {
+            if (!runSegmented(it, true)) runSingle(it);
+        } finally {
+            DownloadService.release(ctx);
+        }
+    }
+
+    /** Одиночная загрузка (как до 3.9.0): одно соединение, докачка по Range. */
+    private void runSingle(DownloadItem it) {
         HttpURLConnection conn = null;
         RandomAccessFile raf = null;
         final long deadline = System.currentTimeMillis() + 15 * 60 * 1000L;
@@ -425,25 +436,10 @@ public class Downloader {
             conn.setInstanceFollowRedirects(true);
             conn.setConnectTimeout(20000);
             conn.setReadTimeout(45000);
-            // точный UA WebView с места тапа — WAF сверяет UA с отпечатком
-            conn.setRequestProperty("User-Agent",
-                    (it.ua != null && !it.ua.isEmpty()) ? it.ua
-                            : "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 "
-                            + "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36");
-            // сессия сайта и referer: без них защищённые ссылки отдают 403
-            if (it.referer != null && !it.referer.isEmpty())
-                conn.setRequestProperty("Referer", it.referer);
-            try {
-                String ck = android.webkit.CookieManager.getInstance().getCookie(it.url);
-                if (ck != null && !ck.isEmpty()) conn.setRequestProperty("Cookie", ck);
-            } catch (Exception ignored) {}
-            // browser-like headers: часть CDN режет запросы без привычных
-            // заголовков (Accept / язык / Sec-Fetch-*)
-            conn.setRequestProperty("Accept",
-                    "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
-            conn.setRequestProperty("Accept-Language", "ru-RU,ru;q=0.9,en-US;q=0.8");
-            conn.setRequestProperty("Sec-Fetch-Site", "same-origin");
-            conn.setRequestProperty("Sec-Fetch-Mode", "navigate");
+            // заголовки общие с многопоточным режимом (UA, referer, cookies, Sec-Fetch-*)
+            for (java.util.Map.Entry<String, String> h : headersFor(it).entrySet()) {
+                conn.setRequestProperty(h.getKey(), h.getValue());
+            }
             long start = new File(it.path).length();
             if (start > 0) conn.setRequestProperty("Range", "bytes=" + start + "-");
             int code = conn.getResponseCode();
@@ -552,6 +548,181 @@ public class Downloader {
         } finally {
             if (conn != null) try { conn.disconnect(); } catch (Exception ignored) {}
         }
+    }
+
+    // ---------- 3.9.0: многопоточная загрузка (как Prism Download Manager) ----------
+
+    /** Заголовки запроса: одинаковы для многопоточного и одиночного режима. */
+    private java.util.Map<String, String> headersFor(DownloadItem it) {
+        java.util.Map<String, String> h = new java.util.LinkedHashMap<>();
+        // точный UA WebView с места тапа — WAF сверяет UA с отпечатком
+        h.put("User-Agent", (it.ua != null && !it.ua.isEmpty()) ? it.ua
+                : "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 "
+                + "(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36");
+        // сессия сайта и referer: без них защищённые ссылки отдают 403
+        if (it.referer != null && !it.referer.isEmpty()) h.put("Referer", it.referer);
+        try {
+            String ck = android.webkit.CookieManager.getInstance().getCookie(it.url);
+            if (ck != null && !ck.isEmpty()) h.put("Cookie", ck);
+        } catch (Exception ignored) {}
+        // browser-like headers: часть CDN режет запросы без привычных заголовков
+        h.put("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+        h.put("Accept-Language", "ru-RU,ru;q=0.9,en-US;q=0.8");
+        h.put("Sec-Fetch-Site", "same-origin");
+        h.put("Sec-Fetch-Mode", "navigate");
+        return h;
+    }
+
+    /** true — загрузку довела многопоточная ветка (готово, пауза, отмена или сбой).
+     *  false — многопоточный режим не подходит (малый файл, сервер без Range,
+     *  старый частичный файл): дальше одиночный путь, как раньше. */
+    private boolean runSegmented(final DownloadItem it, boolean allowResume) {
+        String lu = it.url == null ? "" : it.url.toLowerCase();
+        if (!lu.startsWith("http://") && !lu.startsWith("https://")) return false;  // одиночный путь выдаст ошибку
+        final File f = new File(it.path);
+        final File stateF = new File(it.path + ".seg");
+        try {
+            java.util.Map<String, String> hdrs = headersFor(it);
+            SegmentedFetch.Meta meta = null;
+            java.util.List<long[]> resume = null;
+            SegmentedFetch.State st = allowResume ? SegmentedFetch.loadState(stateF) : null;
+            if (st != null && f.isFile() && it.url.equals(st.url)) {
+                SegmentedFetch.Meta now = SegmentedFetch.probe(it.url, hdrs);
+                if (now == null) { dropPartial(f, stateF); return false; }   // Range больше не работает
+                if (now.sameAs(st.meta)) {
+                    meta = now;
+                    resume = st.segs;
+                } else {
+                    NimbusApp.add(ctx, "файл изменился на сервере, качаю заново: " + it.name);
+                    dropPartial(f, stateF);
+                }
+            }
+            if (meta == null) {
+                if (f.exists() && f.length() > 0) return false;   // старый частичный файл докачиваем одиночным путём
+                dropPartial(f, stateF);
+                meta = SegmentedFetch.probe(it.url, hdrs);
+                if (meta == null || meta.total < SegmentedFetch.MIN_TOTAL) return false;
+                NimbusApp.add(ctx, "многопоточно (" + SegmentedFetch.DEFAULT_CONNECTIONS
+                        + " соединений): " + it.name);
+            } else {
+                NimbusApp.add(ctx, "докачка многопоточно: " + it.name);
+            }
+            it.total = meta.total;
+            long got0 = 0;
+            if (resume != null) for (long[] s : resume) got0 += s[2] - s[0];
+            it.received = got0;
+            final SegmentedFetch.Meta fm = meta;
+            final java.util.List<long[]> fr = resume;
+            final long[] lastN = {0};
+            SegmentedFetch.Control ctl = () -> Boolean.TRUE.equals(cancelFlags.get(it.id))
+                    || Boolean.TRUE.equals(pauseFlags.get(it.id));
+            SegmentedFetch.Progress prog = got -> {
+                it.received = got;
+                long now = System.currentTimeMillis();
+                if (now - lastN[0] > 300) {
+                    lastN[0] = now;
+                    notifyChange(it);
+                }
+            };
+            boolean complete;
+            try {
+                complete = SegmentedFetch.download(it.url, hdrs, fm, f, stateF, fr,
+                        SegmentedFetch.DEFAULT_CONNECTIONS, ctl, prog);
+            } catch (SegmentedFetch.NoRangeException e) {
+                NimbusApp.add(ctx, "сервер не докачивает, одно соединение: " + it.name);
+                dropPartial(f, stateF);
+                return false;
+            } catch (SegmentedFetch.ChangedException e) {
+                NimbusApp.add(ctx, "файл изменился во время загрузки, качаю заново: " + it.name);
+                dropPartial(f, stateF);
+                return runSegmented(it, false);
+            }
+            if (Boolean.TRUE.equals(cancelFlags.get(it.id))) {
+                stateF.delete();
+                deleteFile(it);
+                removeItem(it.id);
+                NimbusApp.add(ctx, "прервано (отмена): " + it.name);
+                for (Listener l : new ArrayList<>(listeners)) {
+                    try { l.onChanged(it); } catch (Exception ignored) {}
+                }
+                return true;
+            }
+            if (!complete) {
+                it.status = ST_PAUSED;
+                NimbusApp.add(ctx, "прервано (пауза): " + it.name);
+                notifyChange(it);
+                return true;
+            }
+            pauseFlags.remove(it.id);
+            cancelFlags.remove(it.id);
+            stateF.delete();
+            sniffApk(it);
+            NimbusApp.add(ctx, "готов: " + it.name + " " + it.received + " Б");
+            it.status = ST_DONE;
+            publishToMediaStore(it);
+            notifyChange(it);
+            return true;
+        } catch (Exception e) {
+            boolean paused = Boolean.TRUE.equals(pauseFlags.get(it.id));
+            it.status = paused ? ST_PAUSED : ST_ERROR;
+            it.error = paused ? null : String.valueOf(e.getMessage());
+            if (!paused) Log.w("NimbusDL", "многопоточная загрузка", e);
+            NimbusApp.add(ctx, paused ? "прервано (пауза): " + it.name
+                    : "сбой: " + it.name + ": " + e.getMessage());
+            notifyChange(it);
+            return true;
+        }
+    }
+
+    private static void dropPartial(File f, File stateF) {
+        f.delete();
+        stateF.delete();
+        new File(stateF.getPath() + ".tmp").delete();
+    }
+
+    private long lastFg = 0;
+
+    /** Постоянное уведомление обновляем не чаще раза в секунду. */
+    private void refreshForeground() {
+        if (!DownloadService.isRunning()) return;
+        long now = System.currentTimeMillis();
+        if (now - lastFg < 1000) return;
+        lastFg = now;
+        int active = 0;
+        long got = 0, tot = 0;
+        boolean known = true;
+        for (DownloadItem d : snapshotItems()) {
+            if (d.status != ST_RUNNING) continue;
+            active++;
+            got += d.received;
+            if (d.total > 0) tot += d.total; else known = false;
+        }
+        int pct = (known && tot > 0) ? (int) Math.min(100, got * 100 / tot) : -1;
+        DownloadService.update(ctx, active, pct);
+    }
+
+    /** Ставит на паузу все идущие загрузки (например, по лимиту Android 15 для dataSync). */
+    public void pauseAllActive() {
+        for (DownloadItem d : snapshotItems()) {
+            if (d.status == ST_RUNNING) pauseFlags.put(d.id, true);
+        }
+    }
+
+    private static boolean notifAsked = false;
+
+    /** Android 13+: разрешение на уведомления спрашиваем один раз, при первой загрузке. */
+    private void requestNotifPermission() {
+        if (android.os.Build.VERSION.SDK_INT < 33 || notifAsked) return;
+        if (ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        final android.app.Activity a = lastAct == null ? null : lastAct.get();
+        if (a == null) return;
+        notifAsked = true;
+        main.post(() -> {
+            try {
+                a.requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 9301);
+            } catch (Exception ignored) {}
+        });
     }
 
     // ---------- движковый фолбэк: файл через сетевой стек WebView ----------
@@ -793,6 +964,12 @@ public class Downloader {
     private void killWv(android.webkit.WebView wv) {
         main.post(() -> {
             try {
+                // 3.7.7: мост загрузчика (name/meta/chunk) снимаем до уничтожения WebView
+                wv.removeJavascriptInterface("name");
+                wv.removeJavascriptInterface("meta");
+                wv.removeJavascriptInterface("chunk");
+            } catch (Exception ignored) {}
+            try {
                 android.view.ViewParent p = wv.getParent();
                 if (p instanceof android.view.ViewGroup)
                     ((android.view.ViewGroup) p).removeView(wv);
@@ -906,7 +1083,11 @@ public class Downloader {
     }
 
     private void deleteFile(DownloadItem it) {
-        if (it.path != null) new File(it.path).delete();
+        if (it.path != null) {
+            new File(it.path).delete();
+            new File(it.path + ".seg").delete();       // 3.9.0: состояние многопоточной загрузки
+            new File(it.path + ".seg.tmp").delete();
+        }
     }
 
     private void deleteByItem(DownloadItem it) {
@@ -1071,6 +1252,27 @@ public class Downloader {
                 publishToMediaStore(it);
                 uri = it.contentUri;
             }
+            // 3.8.6: таблицы, страницы, картинки, PDF, медиа — в просмотре Nimbus
+            String vmime = mimeFor(it);
+            if (!vmime.contains("package-archive")
+                    && FileViewActivity.kindOf(it.name, vmime) != FileViewActivity.Kind.NONE) {
+                Uri vu = uri != null ? uri
+                        : (it.path != null ? Uri.fromFile(new File(it.path)) : null);
+                if (vu != null) {
+                    Intent v = new Intent(ctx, FileViewActivity.class)
+                            .setData(vu)
+                            .putExtra(FileViewActivity.EXTRA_NAME, it.name)
+                            .putExtra(FileViewActivity.EXTRA_MIME, vmime)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    try {
+                        ctx.startActivity(v);
+                        NimbusApp.add(ctx, "открыть в просмотре: " + it.name);
+                        return;
+                    } catch (Exception e) {
+                        NimbusApp.add(ctx, "просмотр: сбой запуска: " + e);
+                    }
+                }
+            }
             if (uri == null) {
                 // 3.0.18: раньше это был молчаливый return — в журнале нечего
                 NimbusApp.add(ctx, "открыть: сбой — файл не найден (uri=null, path=" + it.path + ")");
@@ -1136,6 +1338,7 @@ public class Downloader {
     private void notifyChange(DownloadItem it) {
         schedulePersist();
         notifyUi(it);
+        refreshForeground();
         for (Listener l : new ArrayList<>(listeners)) {
             try { l.onChanged(it); } catch (Exception ignored) {}
         }

@@ -2,57 +2,28 @@
 
 # Nimbus — браузер без рекламы и слежки
 
-![version](https://img.shields.io/badge/version-3.8.5-FA3E1E?style=flat-square)
+![version](https://img.shields.io/badge/version-3.9.1-FA3E1E?style=flat-square)
 ![android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)
 ![target](https://img.shields.io/badge/target%20SDK-36-4285F4?style=flat-square)
 ![size](https://img.shields.io/badge/APK-1.6%20MB-9AA0A6?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-yellow?style=flat-square)
+![CI](https://github.com/lolgitwhckeras/Nimbus-browser/actions/workflows/ci.yml/badge.svg)
 ![telemetry](https://img.shields.io/badge/telemetry-0%20bytes-FA3E1E?style=flat-square)
 
 **Nimbus** — лёгкий браузер для Android на базе системного WebView: нативные вкладки,
 загрузки, флагманские анимации и расширения. Без рекламы, аналитики и трекинга —
 все данные живут только на твоём устройстве.
 
-[⬇ Скачать APK](https://github.com/tivaiisa/Nimbus-browser/raw/main/NimbusBrowser-v3.8.5-release.apk) ·
-[Политика конфиденциальности](privacy-policy.html) ·
+[⬇ Скачать APK](https://github.com/lolgitwhckeras/Nimbus-browser/releases/download/App/nimbusBrowser_v3.6.4-release.apk) ·
+[Политика конфиденциальности](https://github.com/lolgitwhckeras/Nimbus-browser/blob/main/privacy-policy.html) ·
 [История версий](CHANGELOG.md) ·
-[📣 Постер для постов](poster.png)
-
-## Новое в 3.8.5
-
-- 😴 **Сон вкладок**: вкладки, которые не открывали выбранное время (выкл / 15 / 30 /
-  60 минут), выгружаются из памяти — браузер не раздувает ОЗУ десятками открытых
-  вкладок; состояние выгруженной вкладки восстанавливается при возврате.
-- 📌 **Закрепление вкладок**: долгий тап по карточке в обзоре — «Закрепить» /
-  «Открепить» / «Закрыть». Закреплённые стоят первыми, помечены точкой и не
-  усыпляются по таймеру.
-- 🔎 **Поиск по вкладкам**: в обзоре плавно появляется строка поиска, когда вкладок
-  10 и больше — ищет по заголовку и адресу.
-- 🔗 **Окошко под адресной строкой**: тап по адресной строке показывает адрес
-  вкладки, тап по адресу возвращает на страницу без перезагрузки, иконка двух
-  листов копирует ссылку («Ссылка скопирована»).
-- 🎨 **Темы**: новые пресеты «OLED Black» (чёрный под OLED), «Deep Purple» и
-  «Gamer RGB» (чёрный интерфейс с радужной полосой под лентой вкладок), плюс
-  «Свои цвета» — акцент, фон и поверхность задаются hex-кодами (#RRGGBB).
-- 🧊 **Glass-панели и плотность стекла**: стекло в меню, обзоре вкладок и полосе
-  вкладок (класс `Glass`), новый слайдер «Плотность стекла» в настройках.
-
-## Скриншоты
-
-| Главная | Меню | Загрузки |
-|---------|------|----------|
-| <img src="docs/screenshots/home.png" width="270"> | <img src="docs/screenshots/menu.png" width="270"> | <img src="docs/screenshots/downloads.png" width="270"> |
-
-> Иллюстративные превью, отрисованные в палитре приложения (не снимки с устройства).
-> Перегенерировать: `python3 docs/screenshots/generate.py` (нужен Python + Pillow).
+[📣 Постер для постов](docs/poster.png) ·
+[🎨 Портфолио и аватарки](portfolio/index.html)
 
 ## Возможности
 
 **Просмотр**
 - Вкладки с фавиконками, обзор вкладок, перестановка перетаскиванием
-- Закрепление вкладок (первыми, с точкой, без сна), сон вкладок (выкл/15/30/60 мин)
-- Поиск по вкладкам (от 10 вкладок — по заголовку и адресу), меню чипа вкладки
-- Окошко адреса под адресной строкой: возврат на страницу без перезагрузки, копирование ссылки
 - Плавающее видеоокно и режим Picture-in-Picture
 - Авто-рестарт вкладки при падении рендера, сторож зависших страниц
 - Масштаб интерфейса и страниц, режим десктопной версии сайтов
@@ -63,11 +34,9 @@
 - Сниффинг ссылок и имён файлов со страницы, браузерный User-Agent
 
 **Интерфейс и анимации**
-- Liquid Motion: «жидкий» морф экранов из иконки/меню — пружинные углы, стекло с размытием и преломлением
-- Glass-панели: стекло в обзоре вкладок, меню и полосе вкладок — плотность настраивается
 - Морф-переходы: экраны вырастают из иконки, меню — из кнопки «⋮»
 - Посимвольные анимации заголовков, бегущая линия загрузки, пружинки нажатий
-- Темы: Ночная, Светлая, Океан, Лес, Янтарь, OLED Black, Deep Purple, Gamer RGB (радужная полоса) + свои цвета в hex; force-dark для сайтов
+- Тёмная и светлая темы, force-dark для сайтов
 - Пасхалка: 3 быстрых тапа по чипу поиска в настройках 🎉
 
 **Приватность и безопасность** (аудит 3.6.4)
@@ -80,10 +49,19 @@
 - Подключаемые CSS/JS-темы и твики интерфейса через JSON-файлы
 - Импорт: меню → «Расширения» → «＋ Импорт»
 
+## Скриншоты
+
+<!-- Конвенция файлов: docs/screenshots/home.png, menu.png, downloads.png.
+     Скриншоты с устройства — оформить в карточки и вставить ссылки. -->
+<!-- После включения Pages политика также доступна по https://lolgitwhckeras.github.io/Nimbus-browser/privacy-policy.html -->
+| Главная | Меню | Загрузки |
+|---------|------|----------|
+| _скоро_ | _скоро_ | _скоро_ |
+
 ## Установка
 
-1. Скачай APK: [NimbusBrowser-v3.8.5-release.apk](https://github.com/tivaiisa/Nimbus-browser/raw/main/NimbusBrowser-v3.8.5-release.apk) —
-   файл лежит в корне репозитория.
+1. Скачай APK из [релиза](https://github.com/lolgitwhckeras/Nimbus-browser/releases/download/App/nimbusBrowser_v3.6.4-release.apk)
+   (APK не хранится в репозитории — бинарники живут в Releases).
 2. Разреши установку из этого источника, если система спросит.
 3. Обновления ставятся тем же способом поверх — данные и расширения сохраняются.
 
@@ -112,26 +90,45 @@
 export ANDROID_HOME=/path/to/android-sdk
 export JAVA_HOME=/path/to/jdk17
 
-bash build.sh           # личный APK (debug-ключ, ставится поверх старых сборок)
-bash build.sh release   # официальный APK (нужен свой релизный keystore)
-bash make-aab.sh        # AAB для Google Play (Gradle 8.9 + AGP, первый запуск качает)
-bash selfcheck.sh       # самопроверка: версии, якоря кода, подпись, выравнивание
+bash scripts/build.sh           # личный APK (debug-ключ, ставится поверх старых сборок)
+bash scripts/build.sh release   # официальный APK (нужен свой релизный keystore)
+bash scripts/make-aab.sh        # AAB для Google Play (Gradle 8.9 + AGP, первый запуск качает)
+bash scripts/selfcheck.sh      # самопроверка: версии, якоря кода, подпись, выравнивание
 ```
+
+Пути настраиваются переменными окружения, а не правкой скриптов:
+
+| Переменная | Что делает | По умолчанию |
+|---|---|---|
+| `ANDROID_HOME` | Android SDK (platform 36, build-tools 37.0.0) | обязательна |
+| `ANDROID_ENV` | файл, который подключается перед сборкой | — |
+| `OUT_DIR` | куда класть APK/AAB | `./dist` |
+| `NIMBUS_KEYSTORE` / `NIMBUS_KEYSTORE_PROPS` | релизный keystore и файл паролей | `~/nimbus-release.keystore` и `~/nimbus-release-keystore.txt` |
+
+Личная сборка создаёт стандартный debug-ключ автоматически. Каждый push и PR проверяется
+в [CI](.github/workflows/ci.yml): синтаксис скриптов, XML, согласованность версий и сборка APK.
 
 Релизный ключ в репозитории не хранится. Для локальной сборки хватит debug-ключа
 (`keytool -genkeypair` или любой другой); для публикаций — свой keystore и пароли
-в отдельном файле, как в `build.sh release`.
+в отдельном файле, как в `scripts/build.sh release`.
 
 ## Структура
 
 ```
-src/com/nimbus/browser/   Java-код: MainActivity, TabManager, Downloader, Ui, ...
-res/                      темы, анимации, иконки, адаптивная иконка
-AndroidManifest.xml       официальный манифест (без установочных разрешений)
-AndroidManifest-dev.xml   манифест личной сборки
-build.sh · make-aab.sh · selfcheck.sh
+app/
+  src/com/nimbus/browser/ Java-код: MainActivity, TabManager, Downloader, Ui, ...
+  res/                    темы, анимации, иконки, адаптивная иконка
+  AndroidManifest.xml     официальный манифест (без установочных разрешений)
+  AndroidManifest-dev.xml манифест личной сборки
+scripts/
+  build.sh                сборка APK (личная / release)
+  make-aab.sh             сборка AAB для Google Play
+  selfcheck.sh            самопроверка перед выпуском
+  recover-toolchain.sh    восстановление Android-тулчейна
 gradle/                   Gradle-проект для сборки AAB
-docs/                     баннер и скриншоты
+docs/                     баннер, иконка, постер
+privacy-policy.html       политика конфиденциальности (публичный URL)
+.github/workflows/ci.yml  CI: проверки и сборка личного APK
 ```
 
 ## Дорожная карта
@@ -141,11 +138,10 @@ docs/                     баннер и скриншоты
 - [x] 3.3–3.4 — микроанимации, морф-переходы, линии загрузки
 - [x] 3.5 — пасхалки, светлая тема, конфетти
 - [x] 3.6 — морф «иконка → экран», security-аудит
-- [x] 3.7 — Liquid Motion: жидкий морф, стекло с размытием и преломлением, Extension Engine 2.0
-- [x] 3.7.6 — хотфикс зависания «Загрузок» из-за бесконечно длинных имён файлов
-- [x] 3.8 — выгрузка неактивных вкладок (≤5 живых WebView), Liquid Glass: меню и обзор
-- [x] 3.8.5 — сон и закрепление вкладок, поиск по вкладкам, окошко адреса, темы OLED Black/Deep Purple/Gamer RGB, плотность стекла
-- [ ] 3.9+ — синхронизация вкладок, плавающее стекло строк
+- [x] 3.7 — Liquid Motion, Extension Engine 2.0, диагностика зависаний
+- [x] 3.8 — инспектор страниц, просмотр файлов (таблицы, Word, PDF), темы
+- [x] 3.9 — многопоточные и устойчивые загрузки, фон на Android 8–16
+- [ ] 3.10+ — производительность, синхронизация вкладок
 
 ## Почему Nimbus
 
@@ -164,22 +160,10 @@ Nimbus is a lightweight Android browser (system WebView based) with **zero
 telemetry**: no ads, no analytics, no tracking. Native tabs with favicons,
 floating video + PiP, download manager with pause/resume, dark/light themes
 with an easter egg, CSS/JS extensions via JSON, flagship morph animations.
-Security-audited in 3.6.4, Liquid Motion in 3.7, tab sleep & pinning, tab search,
-OLED Black / Deep Purple / Gamer RGB themes and glass density in 3.8.5. Grab the
-APK from [the repo root](https://github.com/tivaiisa/Nimbus-browser/raw/main/NimbusBrowser-v3.8.5-release.apk),
-build from source with `build.sh`, MIT licensed.
+Security-audited in 3.6.4: web debugging off, web-only URL schemes, mixed
+content blocked, file access denied. Grab the APK from
+[here](https://github.com/lolgitwhckeras/Nimbus-browser/releases/download/App/nimbusBrowser_v3.6.4-release.apk), build from source with `scripts/build.sh`, MIT licensed.
 
 ## Контакты
 
-- Баги и идеи: [Issues](https://github.com/tivaiisa/Nimbus-browser/issues)
-
-## Разрешения
-
-- **Камера и микрофон** — только по запросу сайта (`getUserMedia`). Диалог показывает
-  домен сайта. Решение запоминается отдельно для камеры и для микрофона.
-- **Геолокация** — только по запросу сайта, с указанием домена в диалоге и с
-  запоминанием решения.
-- Всё по запросу пользователя. Телеметрии и фоновых сетевых запросов «домой» нет.
-
-<!-- Если когда-нибудь включишь GitHub Pages, политика будет доступна
-     по https://tivaiisa.github.io/Nimbus-browser/privacy-policy.html -->
+- Баги и идеи: [Issues](https://github.com/lolgitwhckeras/Nimbus-browser/issues)

@@ -2,8 +2,13 @@
 // Исходники и ресурсы — общие с ручной сборкой (build.sh), дублей кода нет.
 plugins { id 'com.android.application' }
 
+// Пути к keystore берутся из переменных окружения (см. make-aab.sh), по умолчанию — из $HOME
+def home = System.getenv('HOME') ?: System.getProperty('user.home')
+def keystoreFile = System.getenv('NIMBUS_KEYSTORE') ?: "${home}/nimbus-release.keystore"
+def keystoreProps = System.getenv('NIMBUS_KEYSTORE_PROPS') ?: "${home}/nimbus-release-keystore.txt"
+
 def kprops = [:]
-new File('/home/user/nimbus-release-keystore.txt').eachLine { l ->
+new File(keystoreProps).eachLine { l ->
     def m = (l =~ /^([a-z]+):\s+(.+)$/)
     if (m.matches()) kprops[m[0][1]] = m[0][2]
 }
@@ -16,13 +21,13 @@ android {
         applicationId 'com.nimbus.browser'
         minSdk 26
         targetSdk 36
-        versionCode 59
-        versionName '3.7.0'
+        versionCode 75
+        versionName '3.9.1'
     }
 
     signingConfigs {
         release {
-            storeFile new File('/home/user/nimbus-release.keystore')
+            storeFile new File(keystoreFile)
             storePassword kprops['storepass']
             keyAlias kprops['alias']
             keyPassword kprops['keypass']
@@ -45,8 +50,8 @@ android {
     sourceSets {
         main {
             manifest.srcFile file('AndroidManifest-stripped.xml')
-            java.srcDirs = ['/home/user/browser/src']
-            res.srcDirs = ['/home/user/browser/res']
+            java.srcDirs = ['../../app/src']
+            res.srcDirs = ['../../app/res']
         }
     }
 

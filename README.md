@@ -14,7 +14,7 @@
 загрузки, флагманские анимации и расширения. Без рекламы, аналитики и трекинга —
 все данные живут только на твоём устройстве.
 
-[⬇ Скачать APK](https://github.com/lolgitwhckeras/Nimbus-browser/releases/download/App/nimbusBrowser_v3.6.4-release.apk) ·
+[⬇ Скачать APK](https://drive.google.com/uc?export=download&id=1QnLD9KEtrgJxp5pk3CtcJ_F9_UB-RXhS) ·
 [Политика конфиденциальности](https://github.com/lolgitwhckeras/Nimbus-browser/blob/main/privacy-policy.html) ·
 [История версий](CHANGELOG.md) ·
 [📣 Постер для постов](docs/poster.png) ·
@@ -60,7 +60,7 @@
 
 ## Установка
 
-1. Скачай APK из [релиза](https://github.com/lolgitwhckeras/Nimbus-browser/releases/download/App/nimbusBrowser_v3.6.4-release.apk)
+1. Скачай APK из [релиза](https://drive.google.com/uc?export=download&id=1QnLD9KEtrgJxp5pk3CtcJ_F9_UB-RXhS)
    (APK не хранится в репозитории — бинарники живут в Releases).
 2. Разреши установку из этого источника, если система спросит.
 3. Обновления ставятся тем же способом поверх — данные и расширения сохраняются.
@@ -162,7 +162,7 @@ floating video + PiP, download manager with pause/resume, dark/light themes
 with an easter egg, CSS/JS extensions via JSON, flagship morph animations.
 Security-audited in 3.6.4: web debugging off, web-only URL schemes, mixed
 content blocked, file access denied. Grab the APK from
-[here](https://github.com/lolgitwhckeras/Nimbus-browser/releases/download/App/nimbusBrowser_v3.6.4-release.apk), build from source with `scripts/build.sh`, MIT licensed.
+[here](https://drive.google.com/uc?export=download&id=1QnLD9KEtrgJxp5pk3CtcJ_F9_UB-RXhS), build from source with `scripts/build.sh`, MIT licensed.
 
 ## Контакты
 

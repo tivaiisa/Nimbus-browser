@@ -12,6 +12,8 @@ public class Tab {
     public boolean pinned;
     /** 3.8.5: время последнего открытия (SystemClock) — для сна вкладок. */
     public long lastUsedMs = android.os.SystemClock.elapsedRealtime();   // новая вкладка — «только что использована»
+    /** 3.8.7: сообщения консоли страницы (уровень, текст) для инспектора. */
+    public final java.util.ArrayList<String[]> console = new java.util.ArrayList<>();
     /** 3.8: история выгруженной вкладки (saveState); null — загрузить адрес заново. */
     public android.os.Bundle frozenState;
     public String title = "";

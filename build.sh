@@ -14,11 +14,11 @@ mkdir -p /home/user/play
 case "$FLAVOR" in
   personal)
     MAN="$P/AndroidManifest-dev.xml"
-    OUT=/home/user/NimbusBrowser-v3.8.5.apk
+    OUT=/home/user/NimbusBrowser-v3.9.1.apk
     KS="$P/debug.keystore"; KSP=android; KA=androiddebugkey ;;
   release)
     MAN="$P/AndroidManifest.xml"
-    OUT=/home/user/play/NimbusBrowser-v3.8.5-release.apk
+    OUT=/home/user/play/NimbusBrowser-v3.9.1-release.apk
     KF=/home/user/nimbus-release-keystore.txt
     KS=/home/user/nimbus-release.keystore
     KSP=$(awk -F': ' '/^storepass:/{print $2}' "$KF")
@@ -35,7 +35,7 @@ echo "== aapt2 link ($FLAVOR) =="
 "$BT/aapt2" link -o "$P/build/unsigned.apk" -I "$AJ" \
   --manifest "$MAN" \
   --min-sdk-version 26 --target-sdk-version 36 \
-  --version-code 70 --version-name 3.8.5 \
+  --version-code 75 --version-name 3.9.1 \
   --auto-add-overlay --java "$P/build/gen" \
   "$P/build/res.zip"
 

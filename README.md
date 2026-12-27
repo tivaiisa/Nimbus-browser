@@ -2,10 +2,10 @@
 
 # Nimbus — браузер без рекламы и слежки
 
-![version](https://img.shields.io/badge/version-3.8.5-FA3E1E?style=flat-square)
+![version](https://img.shields.io/badge/version-3.9.1-FA3E1E?style=flat-square)
 ![android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)
 ![target](https://img.shields.io/badge/target%20SDK-36-4285F4?style=flat-square)
-![size](https://img.shields.io/badge/APK-1.6%20MB-9AA0A6?style=flat-square)
+![size](https://img.shields.io/badge/APK-2.2%20MB-9AA0A6?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-yellow?style=flat-square)
 ![telemetry](https://img.shields.io/badge/telemetry-0%20bytes-FA3E1E?style=flat-square)
 
@@ -13,29 +13,28 @@
 загрузки, флагманские анимации и расширения. Без рекламы, аналитики и трекинга —
 все данные живут только на твоём устройстве.
 
-[⬇ Скачать APK](https://github.com/tivaiisa/Nimbus-browser/raw/main/NimbusBrowser-v3.8.5-release.apk) ·
+[⬇ Скачать APK](https://github.com/tivaiisa/Nimbus-browser/raw/main/NimbusBrowser-v3.9.1-release.apk) ·
 [Политика конфиденциальности](privacy-policy.html) ·
 [История версий](CHANGELOG.md) ·
 [📣 Постер для постов](poster.png)
 
-## Новое в 3.8.5
+## Новое в 3.9
 
-- 😴 **Сон вкладок**: вкладки, которые не открывали выбранное время (выкл / 15 / 30 /
-  60 минут), выгружаются из памяти — браузер не раздувает ОЗУ десятками открытых
-  вкладок; состояние выгруженной вкладки восстанавливается при возврате.
-- 📌 **Закрепление вкладок**: долгий тап по карточке в обзоре — «Закрепить» /
-  «Открепить» / «Закрыть». Закреплённые стоят первыми, помечены точкой и не
-  усыпляются по таймеру.
-- 🔎 **Поиск по вкладкам**: в обзоре плавно появляется строка поиска, когда вкладок
-  10 и больше — ищет по заголовку и адресу.
-- 🔗 **Окошко под адресной строкой**: тап по адресной строке показывает адрес
-  вкладки, тап по адресу возвращает на страницу без перезагрузки, иконка двух
-  листов копирует ссылку («Ссылка скопирована»).
-- 🎨 **Темы**: новые пресеты «OLED Black» (чёрный под OLED), «Deep Purple» и
-  «Gamer RGB» (чёрный интерфейс с радужной полосой под лентой вкладок), плюс
-  «Свои цвета» — акцент, фон и поверхность задаются hex-кодами (#RRGGBB).
-- 🧊 **Glass-панели и плотность стекла**: стекло в меню, обзоре вкладок и полосе
-  вкладок (класс `Glass`), новый слайдер «Плотность стекла» в настройках.
+- 🚀 **Многопоточные загрузки (3.9.0)**: файлы от 2 МБ по умолчанию качаются в
+  8 соединений (до 16) — движок `SegmentedFetch`, проверен на JVM против тестового
+  сервера. Запись сразу в файл по смещению (без склейки), докачка с проверкой
+  размера/ETag/Last-Modified, до 6 попыток на кусок, снижение числа соединений
+  при 429/503.
+- 🔔 **Foreground-сервис загрузок**: постоянное уведомление «Nimbus: загрузка»
+  с процентом — при сворачивании загрузка не убивается (Android 8–16). На
+  Android 15+ лимит dataSync (6 ч за 24 ч): загрузка ставится на паузу и
+  докачивается по «Продолжить».
+- ✨ **Полировка морфа (3.9.1)**: фон под морфом снимается один раз при старте,
+  GPU-узел морфа считается в разрешении снимка (≈36× меньше пикселей на кадр),
+  синхронная отрисовка корня на 44% короче — меню «⋮» открывается без рывков.
+- 🛠 **Пришло из 3.8.7–3.8.8**: инспектор элементов страницы на телефоне,
+  просмотр таблиц xlsx/ods/csv (включая Windows-1251) и Word-документов
+  с понятными ошибками вместо чёрного экрана.
 
 ## Скриншоты
 
@@ -53,11 +52,14 @@
 - Закрепление вкладок (первыми, с точкой, без сна), сон вкладок (выкл/15/30/60 мин)
 - Поиск по вкладкам (от 10 вкладок — по заголовку и адресу), меню чипа вкладки
 - Окошко адреса под адресной строкой: возврат на страницу без перезагрузки, копирование ссылки
+- Просмотр таблиц xlsx/ods/csv и Word-документов, инспектор элементов страницы
 - Плавающее видеоокно и режим Picture-in-Picture
 - Авто-рестарт вкладки при падении рендера, сторож зависших страниц
 - Масштаб интерфейса и страниц, режим десктопной версии сайтов
 
 **Загрузки**
+- Многопоточная загрузка: до 8–16 соединений на файл (`SegmentedFetch`), запись сразу в файл, докачка с проверкой ETag/Last-Modified
+- Foreground-сервис: уведомление с процентом, загрузка живёт при сворачивании
 - Менеджер с паузой/продолжением, историей и публикацией в папку «Загрузки»
 - Пилюля прогресса внизу экрана, тап — действие (открыть/в браузер/пауза)
 - Сниффинг ссылок и имён файлов со страницы, браузерный User-Agent
@@ -82,7 +84,7 @@
 
 ## Установка
 
-1. Скачай APK: [NimbusBrowser-v3.8.5-release.apk](https://github.com/tivaiisa/Nimbus-browser/raw/main/NimbusBrowser-v3.8.5-release.apk) —
+1. Скачай APK: [NimbusBrowser-v3.9.1-release.apk](https://github.com/tivaiisa/Nimbus-browser/raw/main/NimbusBrowser-v3.9.1-release.apk) —
    файл лежит в корне репозитория.
 2. Разреши установку из этого источника, если система спросит.
 3. Обновления ставятся тем же способом поверх — данные и расширения сохраняются.
@@ -145,13 +147,15 @@ docs/                     баннер и скриншоты
 - [x] 3.7.6 — хотфикс зависания «Загрузок» из-за бесконечно длинных имён файлов
 - [x] 3.8 — выгрузка неактивных вкладок (≤5 живых WebView), Liquid Glass: меню и обзор
 - [x] 3.8.5 — сон и закрепление вкладок, поиск по вкладкам, окошко адреса, темы OLED Black/Deep Purple/Gamer RGB, плотность стекла
-- [ ] 3.9+ — синхронизация вкладок, плавающее стекло строк
+- [x] 3.8.7–3.8.8 — инспектор элементов, просмотр таблиц и Word
+- [x] 3.9 — многопоточные загрузки (`SegmentedFetch`), foreground-сервис, полировка морфа
+- [ ] 3.10+ — синхронизация вкладок, плавающее стекло строк
 
 ## Почему Nimbus
 
 - **Ноль телеметрии** — ничего не уходит разработчикам и третьим лицам
 - **Открытый код** — безопасность можно проверить, а не верить на слово
-- **1.6 МБ** и минимум разрешений
+- **2.2 МБ** и минимум разрешений
 - **Анимации уровня флагманов**, которые не тормозят на старом железе
 
 ## Лицензия
@@ -164,9 +168,10 @@ Nimbus is a lightweight Android browser (system WebView based) with **zero
 telemetry**: no ads, no analytics, no tracking. Native tabs with favicons,
 floating video + PiP, download manager with pause/resume, dark/light themes
 with an easter egg, CSS/JS extensions via JSON, flagship morph animations.
-Security-audited in 3.6.4, Liquid Motion in 3.7, tab sleep & pinning, tab search,
-OLED Black / Deep Purple / Gamer RGB themes and glass density in 3.8.5. Grab the
-APK from [the repo root](https://github.com/tivaiisa/Nimbus-browser/raw/main/NimbusBrowser-v3.8.5-release.apk),
+Security-audited in 3.6.4, Liquid Motion in 3.7, tab sleep & pinning and new
+themes in 3.8, element inspector, xlsx/Word viewing and multi-connection
+downloads in 3.9. Grab the
+APK from [the repo root](https://github.com/tivaiisa/Nimbus-browser/raw/main/NimbusBrowser-v3.9.1-release.apk),
 build from source with `build.sh`, MIT licensed.
 
 ## Контакты

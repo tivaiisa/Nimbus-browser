@@ -621,6 +621,8 @@ public class TabManager {
         public boolean onConsoleMessage(android.webkit.ConsoleMessage m) {
             String msg = m.message();
             if (msg != null && msg.startsWith("nimbus-ext|")) ExtensionEngine.journalRaw(msg);
+            // 3.8.7: консоль для инспектора; служебные сообщения выбора элемента не пишем
+            if (DevTools.onConsole(tabOf(web), m)) return true;
             return super.onConsoleMessage(m);
         }
 

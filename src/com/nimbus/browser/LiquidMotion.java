@@ -65,7 +65,7 @@ public final class LiquidMotion {
     /** 3.7.1: преломление краёв (AGSL, Android 13+). */
     public static boolean refractOn(Context c) { return pref(c).getBoolean("lq_refract", true); }
     /** 3.7.1: динамическое обновление фона под стеклом (частота lq_blurhz). */
-    public static boolean dynBlurOn(Context c) { return pref(c).getBoolean("lq_dynblur", true); }
+    public static boolean dynBlurOn(Context c) { return pref(c).getBoolean("lq_dynblur", false); }   // 3.9.1: по умолчанию выкл.
     static android.content.SharedPreferences pref(Context c) {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
@@ -198,6 +198,10 @@ public final class LiquidMotion {
         LinearGradient lg; RadialGradient rg; int lgW = -1, lgH = -1, rgW = -1, rgH = -1;
         final float[] q = new float[8];
         float strengthPx;                     // сила преломления, px (фиксирована на морф)
+        float kx = 1f, ky = 1f;               // 3.9.1: снимок / экран — узел записан в разрешении снимка
+        float strengthNode;                   // сила преломления в координатах узла
+        long prevFrame;                       // 3.9.1: телеметрия пауз кадра (журнал при рывках)
+        float maxGapMs;
         final Object[] rtCache = new Object[2];
         final Bitmap[] buf = new Bitmap[2];   // двойной буфер захвата (GPU-узел держит один из них)
         Object node;                          // RenderNode (SDK >= 31)
@@ -234,7 +238,6 @@ public final class LiquidMotion {
             border.setColor(Color.argb(150, 255, 255, 255));
             shadow.setStyle(Paint.Style.STROKE);
             shadow.setColor(Color.argb(70, 0, 0, 0));
-            shadow.setMaskFilter(new BlurMaskFilter(8 * dpx, BlurMaskFilter.Blur.NORMAL));
             fill.setStyle(Paint.Style.FILL);
             hl.setStyle(Paint.Style.FILL);
             spec.setStyle(Paint.Style.FILL);
@@ -290,6 +293,8 @@ public final class LiquidMotion {
             }
             t0 = System.nanoTime();
             lastNanos = 0;
+            prevFrame = 0;
+            maxGapMs = 0f;
             if (!running) {
                 running = true;
                 Choreographer.getInstance().postFrameCallback(cb);
@@ -301,6 +306,8 @@ public final class LiquidMotion {
 
         void onFrame(long now) {
             if (!running) return;
+            if (prevFrame != 0) maxGapMs = Math.max(maxGapMs, (now - prevFrame) / 1e6f);
+            prevFrame = now;
             if (lastNanos == 0) lastNanos = now;
             float dt = Math.min((now - lastNanos) / 1e9f, 1f / 30f);
             lastNanos = now;
@@ -339,6 +346,7 @@ public final class LiquidMotion {
             if (!running) return;
             running = false;
             h.removeCallbacks(blurTick);
+            if (maxGapMs > 34f) NimbusApp.add(host.getContext(), "морф: пауза кадра " + Math.round(maxGapMs) + " мс");
             for (int i = 0; i < 4; i++) {
                 sx[i].x = tx[i]; sy[i].x = ty[i]; sr[i].x = tr[i];
                 sx[i].v = sy[i].v = sr[i].v = 0f;
@@ -402,8 +410,8 @@ public final class LiquidMotion {
 
         /** Текущие координаты углов (пружины) — для шейдера преломления. */
         void fillQ() {
-            q[0] = sx[0].x; q[1] = sy[0].x; q[2] = sx[1].x; q[3] = sy[1].x;
-            q[4] = sx[2].x; q[5] = sy[2].x; q[6] = sx[3].x; q[7] = sy[3].x;
+            q[0] = sx[0].x * kx; q[1] = sy[0].x * ky; q[2] = sx[1].x * kx; q[3] = sy[1].x * ky;
+            q[4] = sx[2].x * kx; q[5] = sy[2].x * ky; q[6] = sx[3].x * kx; q[7] = sy[3].x * ky;
         }
 
         /** Применяет новый фон: пропускает, если выборка пикселей не изменилась. */
@@ -416,9 +424,15 @@ public final class LiquidMotion {
             if (useNode) {
                 strengthPx = 4f * dpx * (0.5f + glass / 100f);
                 float blurPx = (6f + 10f * glass / 100f) * dpx;
+                // 3.9.1: как у Panel — узел в разрешении снимка, растягивается при выводе.
+                // Размытие и преломление считаются на ~36x меньшем числе пикселей.
+                int nw = nb.getWidth(), nh = nb.getHeight();
+                kx = nw / (float) w;
+                ky = nh / (float) hh;
+                strengthNode = strengthPx * kx;
                 fillQ();
                 try {
-                    Gpu.record(node, nb, w, hh, bmp, dst, blurPx, strengthPx, q, refract, rtCache);
+                    Gpu.record(node, nb, nw, nh, bmp, dst, blurPx * kx, strengthNode, q, refract, rtCache);
                     ref = nb;
                     nodeReady = true;
                     surf.invalidate();
@@ -488,9 +502,12 @@ public final class LiquidMotion {
                 try {
                     if (refract) {
                         fillQ();
-                        Gpu.setUniforms(node, rtCache, q, strengthPx);
+                        Gpu.setUniforms(node, rtCache, q, strengthNode);
                     }
+                    cv.save();
+                    cv.scale(1f / kx, 1f / ky);
                     Gpu.draw(cv, node);
+                    cv.restore();
                 } catch (Exception ignored) {}
             } else if (blurred != null) {
                 dst.set(0, 0, w, h);
@@ -522,6 +539,10 @@ public final class LiquidMotion {
             cv.drawRect(0, 0, w, h, spec);
             // внутренняя тень у краёв
             shadow.setStrokeWidth(10 * dpx);
+            shadow.setAlpha(26);
+            cv.drawPath(p, shadow);
+            shadow.setStrokeWidth(4 * dpx);
+            shadow.setAlpha(30);
             cv.drawPath(p, shadow);
             cv.restore();
             border.setStrokeWidth(1.2f * dpx);

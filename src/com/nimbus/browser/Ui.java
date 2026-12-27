@@ -127,6 +127,8 @@ public final class Ui {
         menuIcons.put("История", "ic_list");
         menuIcons.put("Добавить в закладки", "ic_bookmark");
         menuIcons.put("Загрузки", "ic_download");
+        menuIcons.put("Открыть файл", "ic_download");   // 3.8.6
+        menuIcons.put("Инспектор", "ic_info");           // 3.8.7
         menuIcons.put("Печать / PDF", "ic_download");
         menuIcons.put("Расширения", "ic_extension");
         menuIcons.put("Настройки", "ic_settings");

@@ -229,7 +229,7 @@ public class SettingsActivity extends Activity {
         col.addView(rf);
         final CheckBox db = new CheckBox(this);
         db.setText("Живой фон: обновлять размытие (Android 12+)");
-        db.setChecked(lpx.getBoolean("lq_dynblur", true));
+        db.setChecked(lpx.getBoolean("lq_dynblur", false));   // 3.9.1: по умолчанию выкл. (лаги при открытии меню)
         db.setOnCheckedChangeListener((v, ch) -> lpx.edit().putBoolean("lq_dynblur", ch).apply());
         col.addView(db);
         final CheckBox hap = new CheckBox(this);

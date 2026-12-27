@@ -3,7 +3,7 @@
 set -u
 cd /home/user/browser || exit 1
 source /home/user/android-env.sh
-APK=/home/user/NimbusBrowser-v3.8.5.apk
+APK=/home/user/NimbusBrowser-v3.9.1.apk
 FAIL=0
 say() { printf '%s\n' "$*"; }
 bad() { say "FAIL: $*"; FAIL=1; }
@@ -97,7 +97,10 @@ grep -q "slotLeft" src/com/nimbus/browser/MainActivity.java || bad "драг б�
 grep -q "web.setVisibility(View.VISIBLE)" src/com/nimbus/browser/FloatingPlayer.java || bad "floatTab не включает видимость WebView"
 grep -q "visibilityState" src/com/nimbus/browser/VideoDetector.java || bad "нет удержания видимости (фон не играет)"
 grep -q "filename=" src/com/nimbus/browser/Downloader.java || bad "нет парсинга Content-Disposition"
-grep -q 'setRequestProperty("Cookie"' src/com/nimbus/browser/Downloader.java || bad "нет cookie в загрузчике (403)"
+# 3.9.0: заголовки (cookie, referer, UA) общие для обеих веток; обе применяют карту к запросу
+grep -q 'h.put("Cookie", ck)' src/com/nimbus/browser/Downloader.java || bad "нет cookie в загрузчике (403)"
+grep -q 'conn.setRequestProperty(h.getKey(), h.getValue())' src/com/nimbus/browser/Downloader.java || bad "одиночная загрузка не применяет заголовки (cookie/referer)"
+grep -q 'c.setRequestProperty(e.getKey(), e.getValue())' src/com/nimbus/browser/SegmentedFetch.java || bad "многопоточная загрузка не применяет заголовки (cookie/referer)"
 grep -q "SYSTEM_UI_FLAG_FULLSCREEN" src/com/nimbus/browser/MainActivity.java || bad "нет fullscreen-гейта для PiP"
 grep -q '"Download/"' src/com/nimbus/browser/Downloader.java || bad "сохранение не в Download/ (как Яндекс)"
 grep -q "getErrorStream" src/com/nimbus/browser/Downloader.java || bad "нет тела ошибки в причине сбоя"
@@ -302,7 +305,7 @@ grep -q 'lq_refract' $L && grep -q 'lq_dynblur' $L || bad "3.7.1: нет пер�
 grep -q 'lq_refract' src/com/nimbus/browser/SettingsActivity.java || bad "3.7.1: нет переключателя преломления"
 grep -q 'lq_dynblur' src/com/nimbus/browser/SettingsActivity.java || bad "3.7.1: нет переключателя динамического размытия"
 grep -q 'LiquidMotion.run((android.widget.FrameLayout) rootFrame, from, to, true, bk, rootFrame, null' src/com/nimbus/browser/MainActivity.java || bad "3.7.1: новая вкладка без живого фона"
-grep -q 'bk, rootFrame, panel, fr, end' src/com/nimbus/browser/MainActivity.java || bad "3.7.1: меню без живого фона"
+grep -q 'bk, liveSrc, panel, fr, end' src/com/nimbus/browser/MainActivity.java || bad "3.7.1: меню без живого фона"
 grep -q 'overlay.getParent(), overlay, fr, end' src/com/nimbus/browser/FloatingPlayer.java || bad "3.7.1: плеер без живого фона"
 
 # 29. Liquid Motion 3.7.2: адаптивная частота фона, обрезка захвата, «хвост» жидкости
@@ -427,5 +430,74 @@ grep -q 'public void sleepIdle' src/com/nimbus/browser/TabManager.java || bad "3
 grep -q '"sleep_min"' src/com/nimbus/browser/SettingsActivity.java || bad "3.8.5: сон вкладок не в настройках"
 grep -q '"lq_tint"' src/com/nimbus/browser/SettingsActivity.java || bad "3.8.5: нет настройки плотности стекла"
 grep -q 'askCustomColors()' src/com/nimbus/browser/SettingsActivity.java || bad "3.8.5: нет свободных цветов"
+
+
+# 38. 3.8.6: просмотр файлов внутри Nimbus
+[ -f src/com/nimbus/browser/FileViewActivity.java ] || bad "3.8.6: нет FileViewActivity"
+[ -f res/raw/sheetjs_xlsx.js ] || bad "3.8.6: нет библиотеки таблиц (res/raw/sheetjs_xlsx.js)"
+[ -f res/raw/sheet_view.html ] || bad "3.8.6: нет шаблона таблиц (res/raw/sheet_view.html)"
+[ -f res/raw/mammoth_docx.js ] || bad "3.8.6: нет библиотеки Word (res/raw/mammoth_docx.js)"
+[ -f res/raw/docx_view.html ] || bad "3.8.6: нет шаблона Word (res/raw/docx_view.html)"
+grep -q 'FileViewActivity.kindOf(it.name, vmime)' src/com/nimbus/browser/Downloader.java || bad "3.8.6: загрузки не открывают файлы в просмотре"
+grep -q 'menuAdd("Открыть файл"' $MA || bad "3.8.6: нет пункта меню «Открыть файл»"
+grep -q 'android:name=".FileViewActivity"' AndroidManifest.xml || bad "3.8.6: просмотр не объявлен в манифесте"
+grep -q 'android:name=".FileViewActivity"' AndroidManifest-dev.xml || bad "3.8.6: просмотр не объявлен в dev-манифесте"
+grep -q 'setAllowFileAccess(false)' src/com/nimbus/browser/FileViewActivity.java || bad "3.8.6: просмотр может читать файловую систему"
+grep -q 'nimbus-view.local' src/com/nimbus/browser/FileViewActivity.java || bad "3.8.6: нет перехвата файла для просмотра"
+
+# 39. 3.8.7: инспектор элементов (DevTools на телефоне)
+[ -f res/raw/inspector.js ] || bad "3.8.7: нет скрипта инспектора (res/raw/inspector.js)"
+[ -f src/com/nimbus/browser/DevTools.java ] || bad "3.8.7: нет DevTools.java"
+node --check res/raw/inspector.js 2>/dev/null || bad "3.8.7: inspector.js не проходит node --check"
+grep -q "public final java.util.ArrayList<String\[\]> console" src/com/nimbus/browser/Tab.java || bad "3.8.7: у Tab нет поля console"
+grep -q "DevTools.onConsole(tabOf(web), m)" src/com/nimbus/browser/TabManager.java || bad "3.8.7: консоль страницы не уходит в инспектор"
+grep -q 'menuAdd("Инспектор"' src/com/nimbus/browser/MainActivity.java || bad "3.8.7: нет пункта меню «Инспектор»"
+grep -q "devTools.isOpen()" src/com/nimbus/browser/MainActivity.java || bad "3.8.7: «Назад» не закрывает инспектор"
+grep -q "R.raw.inspector" src/com/nimbus/browser/DevTools.java || bad "3.8.7: DevTools не читает inspector.js"
+grep -q "nimbus-insp|pick|" src/com/nimbus/browser/DevTools.java res/raw/inspector.js || bad "3.8.7: нет канала выбора элемента"
+
+# 40. 3.8.8: таблицы и Word не блокируются библиотекой в <head>; ошибки видны; insets у просмотра
+for f in sheet_view docx_view; do
+  sed -n '1,/<body>/p' res/raw/$f.html | grep -q '<script src' && bad "3.8.8: $f: библиотека в <head> блокирует отрисовку (чёрный экран)"
+  grep -q "WATCHDOG_MS" res/raw/$f.html || bad "3.8.8: $f: нет таймаута с сообщением об ошибке"
+  grep -q "window.onerror" res/raw/$f.html || bad "3.8.8: $f: ошибки скрипта не показываются на странице"
+done
+grep -q "windows-1251" res/raw/sheet_view.html || bad "3.8.8: CSV не декодируется в Windows-1251"
+grep -q "__NIMBUS_EXT__" res/raw/sheet_view.html || bad "3.8.8: шаблону таблиц не передаётся расширение"
+grep -q 'replace("__NIMBUS_EXT__", sheetExt())' src/com/nimbus/browser/FileViewActivity.java || bad "3.8.8: расширение не подставляется в шаблон"
+grep -q "root.setOnApplyWindowInsetsListener" src/com/nimbus/browser/FileViewActivity.java || bad "3.8.8: просмотр файлов не учитывает системные панели (шапка под строкой состояния)"
+
+# 41. 3.9.0: многопоточная загрузка (Prism-подобная), фоновый foreground-сервис
+[ -f src/com/nimbus/browser/SegmentedFetch.java ] || bad "3.9.0: нет движка SegmentedFetch.java"
+[ -f src/com/nimbus/browser/DownloadService.java ] || bad "3.9.0: нет foreground-сервиса DownloadService.java"
+grep -q "^import android" src/com/nimbus/browser/SegmentedFetch.java && bad "3.9.0: движок не должен зависеть от Android (тестируется на JVM)"
+grep -q "DEFAULT_CONNECTIONS = 8;" src/com/nimbus/browser/SegmentedFetch.java || bad "3.9.0: по умолчанию должно быть 8 соединений"
+grep -q "MAX_CONNECTIONS = 16;" src/com/nimbus/browser/SegmentedFetch.java || bad "3.9.0: максимум соединений должен быть 16"
+grep -q "Accept-Encoding\", \"identity\"" src/com/nimbus/browser/SegmentedFetch.java || bad "3.9.0: для кусков не запрошено identity (сжатие ломает Content-Range)"
+grep -q "if (now.sameAs(st.meta))" src/com/nimbus/browser/Downloader.java || bad "3.9.0: докачка не сверяет ETag/Last-Modified/размер"
+grep -q "Probe\|probe(it.url" src/com/nimbus/browser/Downloader.java || bad "3.9.0: нет проверки Range перед многопоточной загрузкой"
+grep -q "private boolean runSegmented" src/com/nimbus/browser/Downloader.java || bad "3.9.0: нет многопоточной ветки в Downloader"
+grep -q "private void runSingle" src/com/nimbus/browser/Downloader.java || bad "3.9.0: одиночный путь (фолбэк) пропал"
+grep -q "DownloadService.acquire(ctx)" src/com/nimbus/browser/Downloader.java || bad "3.9.0: загрузка не держит foreground-сервис"
+grep -q "DownloadService.release(ctx)" src/com/nimbus/browser/Downloader.java || bad "3.9.0: сервис не отпускается после загрузки"
+grep -q "requestNotifPermission()" src/com/nimbus/browser/Downloader.java || bad "3.9.0: нет запроса разрешения на уведомления (Android 13+)"
+grep -q "pauseAllActive" src/com/nimbus/browser/DownloadService.java || bad "3.9.0: onTimeout (лимит Android 15) не ставит загрузки на паузу"
+grep -q "FOREGROUND_SERVICE_TYPE_DATA_SYNC" src/com/nimbus/browser/DownloadService.java || bad "3.9.0: сервис без типа dataSync"
+grep -q "startForeground(NOTE_ID, n, ServiceInfo" src/com/nimbus/browser/DownloadService.java || bad "3.9.0: startForeground без типа"
+for m in AndroidManifest.xml AndroidManifest-dev.xml; do
+  grep -q 'android:name=".DownloadService"' $m || bad "3.9.0: $m: нет <service> DownloadService"
+  grep -q 'android:foregroundServiceType="dataSync"' $m || bad "3.9.0: $m: нет foregroundServiceType=dataSync"
+  grep -q "FOREGROUND_SERVICE_DATA_SYNC" $m || bad "3.9.0: $m: нет разрешения FOREGROUND_SERVICE_DATA_SYNC"
+  grep -q "POST_NOTIFICATIONS" $m || bad "3.9.0: $m: нет разрешения POST_NOTIFICATIONS"
+done
+grep -q "\.seg\"" src/com/nimbus/browser/Downloader.java || bad "3.9.0: файл состояния (.seg) не удаляется вместе с загрузкой"
+
+# 42. 3.9.1: анимация меню и морфа — без пересъёмки корня на каждом тике, узел в разрешении снимка
+grep -q "kx = nw / (float) w;" src/com/nimbus/browser/LiquidMotion.java || bad "3.9.1: узел морфа записан в разрешении экрана (лаги)"
+grep -q "cv.scale(1f / kx, 1f / ky);" src/com/nimbus/browser/LiquidMotion.java || bad "3.9.1: узел не растягивается при выводе"
+grep -q "BlurMaskFilter(8" src/com/nimbus/browser/LiquidMotion.java && bad "3.9.1: тень с BlurMaskFilter пересчитывается каждый кадр"
+grep -q "backdropWithout(panel)" src/com/nimbus/browser/MainActivity.java || bad "3.9.1: меню снимает фон на каждом тике, а не один раз"
+grep -q "float scale = 1f / 4f;" src/com/nimbus/browser/MainActivity.java || bad "3.9.1: стекло меню не на 1/4"
+grep -q "морф: пауза кадра" src/com/nimbus/browser/LiquidMotion.java || bad "3.9.1: нет телеметрии пауз кадра в журнале"
 
 if [ "$FAIL" = 0 ]; then say "SELFCHECK OK (v$VN, code $VC)"; else exit 1; fi

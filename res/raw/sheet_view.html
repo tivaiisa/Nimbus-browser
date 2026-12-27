@@ -1,0 +1,139 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#10131A;color:#E9ECF2;font:14px -apple-system,Roboto,sans-serif}
+body{display:flex;flex-direction:column}
+#tabs{flex:0 0 auto;display:flex;gap:6px;overflow-x:auto;padding:8px;background:#191D26;border-bottom:1px solid #2A3040}
+#tabs:empty{display:none}
+#tabs button{flex:0 0 auto;border:0;border-radius:14px;background:#232937;color:#E9ECF2;padding:6px 12px;font:inherit}
+#tabs button.on{background:#FA3E1E;color:#fff}
+#out{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse}
+td{border:1px solid #2A3040;padding:4px 8px;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+tr:first-child td{background:#232937;font-weight:600}
+.note{color:#98A2B3;padding:12px}
+</style>
+</head>
+<body>
+<!-- 3.8.8: страница рисуется сразу, библиотека грузится потом (внизу, асинхронно).
+     Раньше <script src> стоял в <head> и блокировал разбор: при зависшем запросе экран был чёрным и пустым. -->
+<div id="tabs"></div>
+<div id="out"><div class="note">Открываю таблицу…</div></div>
+<script>
+(function () {
+  var MAX_ROWS = 2000, MAX_COLS = 200;
+  var LIB_URL = 'https://nimbus-view.local/lib/sheetjs.js';
+  var FILE_URL = 'https://nimbus-view.local/file';
+  var WATCHDOG_MS = 20000;
+  var EXT = '__NIMBUS_EXT__'; // подставляет приложение: расширение файла (xls, csv, ...)
+  var out = document.getElementById('out');
+  var tabs = document.getElementById('tabs');
+  var done = false;
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function note(t) {
+    tabs.innerHTML = '';
+    out.innerHTML = '<div class="note">' + esc(t) + '</div>';
+  }
+  // ошибка показывается, только если таблица ещё не открыта
+  function fail(t) { if (!done) { done = true; note(t); } }
+
+  window.onerror = function (msg) { fail('Ошибка просмотра: ' + msg); };
+
+  function showSheet(wb, idx) {
+    var buttons = tabs.getElementsByTagName('button');
+    for (var b = 0; b < buttons.length; b++) buttons[b].className = (b === idx) ? 'on' : '';
+    var ws = wb.Sheets[wb.SheetNames[idx]];
+    var rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', blankrows: true });
+    var total = rows.length;
+    var hasData = rows.some(function (row) { return row.some(function (c) { return c !== '' && c !== null && c !== undefined; }); });
+    if (!hasData) { out.innerHTML = '<div class="note">Лист пустой</div>'; return; }
+    var shown = Math.min(total, MAX_ROWS);
+    var cols = 0;
+    for (var r = 0; r < shown; r++) cols = Math.max(cols, rows[r].length);
+    cols = Math.min(cols, MAX_COLS);
+    var html = ['<table>'];
+    for (var r2 = 0; r2 < shown; r2++) {
+      html.push('<tr>');
+      for (var c = 0; c < cols; c++) {
+        var v = rows[r2][c];
+        html.push('<td>' + esc(v === undefined || v === null ? '' : v) + '</td>');
+      }
+      html.push('</tr>');
+    }
+    html.push('</table>');
+    if (total > shown) html.push('<div class="note">Показаны первые ' + shown + ' из ' + total + ' строк</div>');
+    out.innerHTML = html.join('');
+    out.scrollTop = 0;
+  }
+
+  function build(wb) {
+    tabs.innerHTML = '';
+    if (!wb.SheetNames || wb.SheetNames.length === 0) { note('В файле нет листов'); done = true; return; }
+    wb.SheetNames.forEach(function (n, i) {
+      var b = document.createElement('button');
+      b.textContent = n;
+      b.onclick = function () { showSheet(wb, i); };
+      tabs.appendChild(b);
+    });
+    showSheet(wb, 0);
+    done = true;
+  }
+
+  // библиотека: отдельный тег script, с обработкой ошибки загрузки
+  var libReady = new Promise(function (resolve, reject) {
+    var s = document.createElement('script');
+    s.src = LIB_URL;
+    s.onload = function () { resolve(); };
+    s.onerror = function () { reject(new Error('не загрузилась библиотека таблиц')); };
+    document.head.appendChild(s);
+  });
+
+  var fileReady = fetch(FILE_URL).then(function (r) {
+    if (!r.ok) throw new Error('файл недоступен (HTTP ' + r.status + ')');
+    return r.arrayBuffer();
+  });
+
+  // Тип файла: по подписи в начале, а не только по расширению.
+  // zip (PK..) = xlsx/ods/xlsb, OLE (D0 CF 11 E0) = xls, иначе текст (csv/tsv).
+  // Текст: сначала UTF-8, если не получилось — Windows-1251 (так Excel сохраняет CSV на русской Windows).
+  function readBook(buf) {
+    var b = new Uint8Array(buf);
+    if (b.length === 0) throw new Error('FILE_EMPTY');
+    var zip = b[0] === 0x50 && b[1] === 0x4B;
+    var ole = b[0] === 0xD0 && b[1] === 0xCF && b[2] === 0x11 && b[3] === 0xE0;
+    if (zip || ole) return XLSX.read(b, { type: 'array' });
+    var hasNul = false;
+    for (var i = 0; i < b.length && i < 4096; i++) { if (b[i] === 0) { hasNul = true; break; } }
+    if (hasNul || EXT === 'xls' || EXT === 'xlsx' || EXT === 'xlsm' || EXT === 'xlsb' || EXT === 'ods') {
+      // у таблицы из Excel-расширения нет текстовой подписи: это повреждённый файл
+      throw new Error('файл повреждён или это не таблица');
+    }
+    var text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(b); }
+    catch (e) { text = new TextDecoder('windows-1251').decode(b); }
+    return XLSX.read(text, { type: 'string' });
+  }
+
+  var watchdog = setTimeout(function () {
+    fail('Таблица не открылась за ' + Math.round(WATCHDOG_MS / 1000) + ' секунд. Нажмите «Другим».');
+  }, WATCHDOG_MS);
+
+  Promise.all([libReady, fileReady]).then(function (v) {
+    clearTimeout(watchdog);
+    if (done) return;
+    build(readBook(v[1]));
+  }).catch(function (e) {
+    clearTimeout(watchdog);
+    if (e && e.message === 'FILE_EMPTY') { fail('Файл пустой'); return; }
+    fail('Не удалось открыть таблицу: ' + (e && e.message ? e.message : e));
+  });
+})();
+</script>
+</body>
+</html>

@@ -80,6 +80,7 @@ public class MainActivity extends Activity implements TabManager.Host {
     private EditText ovSearch;              // 3.8.5: поиск по вкладкам (от 10 вкладок)
     private String ovQuery = "";
     private PopupWindow urlPop;             // 3.8.5: окошко под адресной строкой
+    private DevTools devTools;              // 3.8.7: инспектор страницы
     private final android.os.Handler sleepH = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable sleepTick = new Runnable() {
         @Override public void run() {
@@ -821,6 +822,13 @@ public class MainActivity extends Activity implements TabManager.Host {
             if (a != null) tabs.printWeb(a.web);
             hideMenu();
         });
+        menuAdd("Инспектор", () -> {   // 3.8.7: DevTools на телефоне
+            hideMenu();
+            if (devTools == null) devTools = new DevTools(this, rootFrame);
+            devTools.open(tabs.active());
+        });
+        menuAdd("Открыть файл", () -> {   // 3.8.6: просмотр таблиц, страниц, картинок, PDF, медиа
+            openMorphFrom(new Intent(this, FileViewActivity.class), menuAnchor); hideMenu(); });
         menuAdd("Загрузки", () -> {
             openMorphFrom(new Intent(this, DownloadsActivity.class), menuAnchor); hideMenu(); });
         menuAdd("Расширения", () -> {
@@ -1000,7 +1008,7 @@ public class MainActivity extends Activity implements TabManager.Host {
         int h = menuPanel.getMeasuredHeight();
         int left = rootFrame.getWidth() - dp(8) - w;   // как в lp меню: правый край, отступ 8dp
         int top = dp(84);                               // как в lp меню: topMargin 84dp
-        float scale = 1f / 3f;
+        float scale = 1f / 4f;   // 3.9.1: 1/4 вместо 1/3 — полная отрисовка корня (с WebView) на 44% меньше
         android.graphics.Bitmap cap = Glass.capture(rootFrame, left, top, w, h, scale);
         int sp = prefs == null ? 60 : prefs.getInt("lq_glass", 60);
         float strengthPx = (3f + 6f * sp / 100f) * dens * scale;
@@ -1024,7 +1032,10 @@ public class MainActivity extends Activity implements TabManager.Host {
                 }
                 menuScrim.animate().alpha(1f).setDuration(140).start();
             }
+            long tg = System.nanoTime();
             prepareGlass();
+            float msg = (System.nanoTime() - tg) / 1e6f;
+            if (msg > 12f) NimbusApp.add(this, "меню: подготовка стекла " + Math.round(msg) + " мс");
             menuPanel.setVisibility(View.VISIBLE);
             animMenuIn();
             animMenuBtn(true); // 3.4.1: «⋮» доворачивается с перескоком
@@ -1122,11 +1133,27 @@ public class MainActivity extends Activity implements TabManager.Host {
             android.graphics.RectF p = new android.graphics.RectF(pl[0] - rl[0], pl[1] - rl[1],
                     pl[0] - rl[0] + panel.getWidth(), pl[1] - rl[1] + panel.getHeight());
             android.graphics.RectF from = open ? a : p, to = open ? p : a;
-            android.graphics.Bitmap bk = null; // 3.7.1: живой фон, см. LiquidMotion
+            // 3.9.1: фон снимаем ОДИН раз при старте морфа, панель скрыта на снимке.
+            // Раньше весь корень с WebView перерисовывался каждые ~33 мс на UI-потоке — основной лаг меню.
+            boolean midFlight = panelMorph != null && panelMorph.isRunning();
+            // живой фон — только если включён в настройках «динамическое обновление фона» (по умолчанию выкл.)
+            View liveSrc = LiquidMotion.dynBlurOn(this) ? rootFrame : null;
+            android.graphics.Bitmap bk = (midFlight || liveSrc != null) ? null : backdropWithout(panel);
             LiquidMotion.Frame fr = pr -> panel.setAlpha(open ? pr : 1f - pr);
-            if (panelMorph != null && panelMorph.isRunning()) panelMorph.retarget(from, to, open, fr, end);
-            else panelMorph = LiquidMotion.run((android.widget.FrameLayout) rootFrame, from, to, open, bk, rootFrame, panel, fr, end);
+            if (midFlight) panelMorph.retarget(from, to, open, fr, end);
+            else panelMorph = LiquidMotion.run((android.widget.FrameLayout) rootFrame, from, to, open, bk, liveSrc, panel, fr, end);
         });
+    }
+
+    /** 3.9.1: снимок корня, без указанной панели (она скрыта на время снимка). */
+    private android.graphics.Bitmap backdropWithout(View hide) {
+        int v = hide == null ? View.VISIBLE : hide.getVisibility();
+        if (hide != null) hide.setVisibility(View.INVISIBLE);
+        try {
+            return LiquidMotion.snapshot(rootFrame, LiquidMotion.SNAP);
+        } finally {
+            if (hide != null) hide.setVisibility(v);
+        }
     }
 
     private View overviewSource() {
@@ -2139,6 +2166,7 @@ public class MainActivity extends Activity implements TabManager.Host {
     }
 
     void handleBack() {
+        if (devTools != null && devTools.isOpen()) { devTools.close(); return; }   // 3.8.7
         if (fsHolder.getVisibility() == View.VISIBLE) { hideFullscreen(); return; }
         if (overviewPanel.getVisibility() == View.VISIBLE) {
             hideOverview(); return; // 3.3.0: не Резко, а с fade
